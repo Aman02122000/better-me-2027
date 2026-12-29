@@ -1,0 +1,456 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Better Me 2027</title>
+
+<style>
+:root {
+    --primary: #6658e8;
+    --bg: #f5f6fa;
+    --card: #ffffff;
+    --text: #202638;
+    --muted: #778096;
+    --green: #15966b;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+
+header {
+    background: #171b2b;
+    color: white;
+    padding: 25px 7%;
+}
+
+header h1 {
+    margin: 0;
+}
+
+header p {
+    color: #b9bfd0;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 25px auto;
+    padding: 0 18px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.card {
+    background: var(--card);
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid #e8ebf2;
+    margin-bottom: 15px;
+}
+
+.stats h2 {
+    color: var(--primary);
+    margin-bottom: 0;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 1.3fr 0.8fr;
+    gap: 18px;
+    margin-top: 20px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 11px;
+    margin: 7px 0 14px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+button {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+.goal {
+    border: 1px solid #e8ebf2;
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    background: white;
+}
+
+.progress {
+    height: 9px;
+    background: #e9eaf0;
+    border-radius: 10px;
+    margin: 12px 0;
+}
+
+.progress-bar {
+    height: 9px;
+    background: var(--green);
+    border-radius: 10px;
+}
+
+.goal-actions {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.goal-actions button {
+    padding: 7px 11px;
+}
+
+.delete {
+    background: #d65c67;
+}
+
+.report-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+}
+
+@media(max-width:750px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .layout {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>✨ Better Me 2027</h1>
+    <p>Build better habits. Achieve bigger goals.</p>
+</header>
+
+<div class="container">
+
+    <div class="stats">
+        <div class="card">
+            <small>Total Goals</small>
+            <h2 id="totalGoals">0</h2>
+        </div>
+
+        <div class="card">
+            <small>Weekly Progress</small>
+            <h2 id="weeklyProgress">0%</h2>
+        </div>
+
+        <div class="card">
+            <small>Targets Completed</small>
+            <h2 id="completedGoals">0</h2>
+        </div>
+
+        <div class="card">
+            <small>Overall Progress</small>
+            <h2 id="overallProgress">0%</h2>
+        </div>
+    </div>
+
+    <div class="layout">
+
+        <div class="card">
+            <h3>My Goals</h3>
+            <div id="goalList">
+                No goals added yet.
+            </div>
+        </div>
+
+        <div>
+
+            <div class="card">
+                <h3>➕ Add New Goal</h3>
+
+                <label>Goal Name</label>
+                <input id="goalName"
+                    placeholder="Example: Learn ANSYS APDL">
+
+                <label>Category</label>
+                <select id="category">
+                    <option>Fitness & Health</option>
+                    <option>Career & Technical Skills</option>
+                    <option>Reading & Knowledge</option>
+                    <option>Personal Development</option>
+                    <option>Finance</option>
+                    <option>Relationships</option>
+                    <option>Other</option>
+                </select>
+
+                <label>Description</label>
+                <textarea id="description"
+                    placeholder="Describe your goal"></textarea>
+
+                <label>Weekly Target</label>
+                <input id="target" type="number"
+                    min="1" value="3">
+
+                <label>Target Unit</label>
+                <select id="unit">
+                    <option>times</option>
+                    <option>hours</option>
+                    <option>days</option>
+                    <option>pages</option>
+                    <option>tasks</option>
+                    <option>km</option>
+                </select>
+
+                <button onclick="addGoal()">
+                    Add Goal
+                </button>
+            </div>
+
+            <div class="card">
+                <h3>📊 Weekly Report</h3>
+                <div id="weeklyReport"></div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+
+let goals = JSON.parse(
+    localStorage.getItem("betterMe2027") || "[]"
+);
+
+function saveData() {
+    localStorage.setItem(
+        "betterMe2027",
+        JSON.stringify(goals)
+    );
+    render();
+}
+
+function getWeekKey() {
+    let d = new Date();
+    let day = d.getDay() || 7;
+
+    d.setDate(d.getDate() + 4 - day);
+
+    let year = d.getFullYear();
+    let firstDay = new Date(year, 0, 1);
+
+    let week = Math.ceil(
+        (((d - firstDay) / 86400000) + 1) / 7
+    );
+
+    return year + "-W" + week;
+}
+
+function addGoal() {
+
+    let name = document.getElementById("goalName").value;
+    let category = document.getElementById("category").value;
+    let description = document.getElementById("description").value;
+    let target = Number(document.getElementById("target").value);
+    let unit = document.getElementById("unit").value;
+
+    if (!name.trim() || target < 1 || !Number.isFinite(target)) {
+        alert("Please enter a goal name and valid target.");
+        return;
+    }
+
+    goals.push({
+        id: Date.now(),
+        name,
+        category,
+        description,
+        target,
+        unit,
+        logs: {}
+    });
+
+    document.getElementById("goalName").value = "";
+    document.getElementById("description").value = "";
+
+    saveData();
+}
+
+function updateGoal(id, amount) {
+
+    let goal = goals.find(g => g.id === id);
+
+    if (!goal) return;
+
+    let week = getWeekKey();
+
+    goal.logs[week] = Math.max(
+        0,
+        (goal.logs[week] || 0) + amount
+    );
+
+    saveData();
+}
+
+function deleteGoal(id) {
+
+    if (!confirm("Delete this goal?")) return;
+
+    goals = goals.filter(g => g.id !== id);
+
+    saveData();
+}
+
+function render() {
+
+    let week = getWeekKey();
+
+    let total = goals.length;
+    let achieved = 0;
+    let weeklySum = 0;
+    let overallSum = 0;
+
+    let list = document.getElementById("goalList");
+    let report = document.getElementById("weeklyReport");
+
+    list.innerHTML = "";
+    report.innerHTML = "";
+
+    goals.forEach(goal => {
+
+        let actual = goal.logs[week] || 0;
+
+        let progress = Math.min(
+            100,
+            Math.round(actual / goal.target * 100)
+        );
+
+        if (actual >= goal.target) achieved++;
+
+        weeklySum += progress;
+
+        let totalActual = Object.values(goal.logs)
+            .reduce((a, b) => a + b, 0);
+
+        let yearlyProgress = Math.min(
+            100,
+            Math.round(totalActual / (goal.target * 52) * 100)
+        );
+
+        overallSum += yearlyProgress;
+
+        let status = actual >= goal.target
+            ? "Completed"
+            : actual > 0
+            ? "In Progress"
+            : "Not Started";
+
+        list.innerHTML += `
+            <div class="goal">
+
+                <h3>${escapeHTML(goal.name)}</h3>
+
+                <small>${escapeHTML(goal.category)}</small>
+
+                <p>${escapeHTML(goal.description)}</p>
+
+                <p>
+                    <b>Status:</b> ${status}
+                </p>
+
+                <div class="progress">
+                    <div class="progress-bar"
+                        style="width:${progress}%">
+                    </div>
+                </div>
+
+                <p>
+                    ${actual} / ${goal.target}
+                    ${escapeHTML(goal.unit)}
+                    (${progress}%)
+                </p>
+
+                <div class="goal-actions">
+
+                    <button onclick="updateGoal(${goal.id},1)">
+                        + Add Progress
+                    </button>
+
+                    <button onclick="updateGoal(${goal.id},-1)">
+                        - Reduce
+                    </button>
+
+                    <button class="delete"
+                        onclick="deleteGoal(${goal.id})">
+                        Delete
+                    </button>
+
+                </div>
+
+            </div>
+        `;
+
+        report.innerHTML += `
+            <div class="report-item">
+                <span>${escapeHTML(goal.name)}</span>
+                <b>${progress}%</b>
+            </div>
+        `;
+    });
+
+    document.getElementById("totalGoals").innerText = total;
+
+    document.getElementById("weeklyProgress").innerText =
+        total ? Math.round(weeklySum / total) + "%" : "0%";
+
+    document.getElementById("completedGoals").innerText = achieved;
+
+    document.getElementById("overallProgress").innerText =
+        total ? Math.round(overallSum / total) + "%" : "0%";
+
+    if (total === 0) {
+        list.innerHTML = "No goals added yet.";
+        report.innerHTML = "Add goals to see your report.";
+    }
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[c]));
+}
+
+render();
+
+</script>
+
+</body>
+</html>
